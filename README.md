@@ -3,7 +3,7 @@
 A simple web app that helps students plan tasks and study in focused 25-minute sessions.
 
 ## Live demo
-(Add your GitHub Pages link in Part F)
+https://leenychan.github.io/study-session-planner/
 
 ## Features
 - Add, tick and delete study tasks
