@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Study Session Planner</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Google Font: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Load Tone.js for gentle notification chime when timer finishes -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        // Single cohesive accent palette (Indigo)
+                        accent: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            400: '#818cf8',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                            900: '#312e81',
+                            950: '#1e1b4b',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-sans min-h-screen flex flex-col justify-between selection:bg-accent-100 selection:text-accent-700 dark:selection:bg-accent-900 dark:selection:text-accent-100 transition-colors duration-200">
+
+    <!-- Main Container -->
+    <div class="w-full max-w-2xl mx-auto px-4 py-6 sm:py-10 flex-grow">
+        
+        <!-- Header -->
+        <header class="flex flex-wrap items-center justify-between gap-3 mb-6 sm:mb-8">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-accent-600 text-white flex items-center justify-center shadow-sm shrink-0">
+                    <!-- Book / Study Icon -->
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+                        <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Study Session Planner</h1>
+                    <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Focus deeply, accomplish more.</p>
+                </div>
+            </div>
+
+            <!-- Header Action Controls -->
+            <div class="flex items-center gap-2">
+                <!-- Theme Toggle Button -->
+                <button id="themeToggleBtn" type="button" aria-label="Toggle Dark Mode" title="Switch between Light and Dark Mode"
+                    class="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:border-accent-500 dark:hover:border-accent-400 hover:text-accent-600 dark:hover:text-accent-400 transition-colors shadow-sm active:scale-95">
+                    <!-- Sun Icon (shown in Dark Mode) -->
+                    <svg id="sunIcon" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="5"></circle>
+                        <line x1="12" y1="1" x2="12" y2="3"></line>
+                        <line x1="12" y1="21" x2="12" y2="23"></line>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                        <line x1="1" y1="12" x2="3" y2="12"></line>
+                        <line x1="21" y1="12" x2="23" y2="12"></line>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                    </svg>
+                    <!-- Moon Icon (shown in Light Mode) -->
+                    <svg id="moonIcon" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                    </svg>
+                    <span id="themeLabel">Dark Mode</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Timer Card -->
+        <section aria-label="Focus Timer" class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200/80 dark:border-slate-800 p-6 sm:p-8 mb-6 text-center relative overflow-hidden transition-colors duration-200">
+            <!-- Subtle top progress bar -->
+            <div class="absolute top-0 left-0 w-full h-1.5 bg-slate-100 dark:bg-slate-800">
+                <div id="timerProgress" class="h-full bg-accent-600 dark:bg-accent-500 transition-all duration-300 ease-linear" style="width: 100%;"></div>
+            </div>
+
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-accent-50 dark:bg-accent-950/80 text-accent-700 dark:text-accent-400 text-xs font-semibold uppercase tracking-wider mb-4">
+                <span id="statusDot" class="w-2 h-2 rounded-full bg-accent-600 dark:bg-accent-400"></span>
+                <span id="timerModeLabel">Focus Session (25m)</span>
+            </div>
+
+            <!-- Countdown Display -->
+            <div id="timerDisplay" class="text-6xl sm:text-7xl font-bold text-slate-900 dark:text-white tracking-tight tabular-nums my-2 select-none">
+                25:00
+            </div>
+
+            <!-- Break Time Message Banner (Hidden by default) -->
+            <div id="breakMessage" class="hidden my-4 py-3 px-4 rounded-xl bg-accent-50 dark:bg-accent-950/80 border border-accent-200 dark:border-accent-800 text-accent-700 dark:text-accent-300 font-semibold text-lg animate-bounce">
+                🎉 Break time! Great job staying focused.
+            </div>
+
+            <!-- Timer Controls -->
+            <div class="flex flex-wrap items-center justify-center gap-3 mt-6">
+                <button id="startBtn" type="button"
+                    class="flex-1 sm:flex-none min-w-[110px] px-6 py-3 rounded-xl bg-accent-600 hover:bg-accent-700 text-white font-semibold text-sm sm:text-base shadow-sm transition-all active:scale-95 flex items-center justify-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 fill-current" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+                    Start
+                </button>
+
+                <button id="pauseBtn" type="button" disabled
+                    class="flex-1 sm:flex-none min-w-[110px] px-6 py-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none text-slate-700 dark:text-slate-200 font-semibold text-sm sm:text-base transition-all active:scale-95 flex items-center justify-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 fill-current" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>
+                    Pause
+                </button>
+
+                <button id="resetBtn" type="button"
+                    class="flex-1 sm:flex-none min-w-[110px] px-6 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 font-semibold text-sm sm:text-base transition-all active:scale-95 flex items-center justify-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>
+                    Reset
+                </button>
+            </div>
+        </section>
+
+        <!-- Tasks Section -->
+        <section aria-label="Study Tasks" class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200/80 dark:border-slate-800 p-5 sm:p-6 transition-colors duration-200">
+            <!-- Section Header & Completion Counter -->
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">Study Goals</h2>
+                <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs sm:text-sm font-semibold">
+                    <span>Completed:</span>
+                    <span id="taskCounter" class="text-accent-600 dark:text-accent-400">0 / 0</span>
+                </div>
+            </div>
+
+            <!-- Add Task Input Form -->
+            <form id="taskForm" class="flex gap-2 mb-5">
+                <input type="text" id="taskInput" placeholder="e.g., Read Chapter 4 notes..." autocomplete="off"
+                    class="flex-grow px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/70 text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 text-sm sm:text-base focus:outline-none focus:bg-white dark:focus:bg-slate-800 focus:border-accent-500 dark:focus:border-accent-400 focus:ring-2 focus:ring-accent-500/20 transition-all">
+                <button type="submit"
+                    class="px-5 py-3 rounded-xl bg-accent-600 hover:bg-accent-700 text-white font-semibold text-sm sm:text-base shadow-sm transition-all active:scale-95 shrink-0">
+                    Add
+                </button>
+            </form>
+
+            <!-- Empty State Message -->
+            <div id="emptyState" class="text-center py-8 px-4 border-2 border-dashed border-slate-100 dark:border-slate-800 rounded-xl">
+                <p class="text-slate-400 dark:text-slate-500 text-sm">No tasks yet. Add what you want to study above!</p>
+            </div>
+
+            <!-- Task List -->
+            <ul id="taskList" class="space-y-2.5">
+                <!-- Tasks will be dynamically injected here -->
+            </ul>
+        </section>
+
+    </div>
+
+    <!-- Subtle Footer -->
+    <footer class="text-center py-4 text-xs text-slate-400 dark:text-slate-500">
+        Stay hydrated &bull; Take regular breaks
+    </footer>
+
+    <!-- Application Logic -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // ==========================================
+            // 1. STATE & CONSTANTS
+            // ==========================================
+            const DEFAULT_SECONDS = 25 * 60; // 25 minutes
+
+            let totalDuration = DEFAULT_SECONDS;
+            let remainingSeconds = DEFAULT_SECONDS;
+            let timerInterval = null;
+            let isRunning = false;
+
+            // Load saved tasks from localStorage if available (works offline with no external DB)
+            let tasks = [];
+            try {
+                const saved = localStorage.getItem('study_planner_tasks');
+                if (saved) tasks = JSON.parse(saved);
+            } catch (e) {
+                console.warn('Local storage unavailable, using in-memory session.');
+            }
+
+            // ==========================================
+            // 2. DOM ELEMENTS
+            // ==========================================
+            const timerDisplay = document.getElementById('timerDisplay');
+            const timerProgress = document.getElementById('timerProgress');
+            const timerModeLabel = document.getElementById('timerModeLabel');
+            const statusDot = document.getElementById('statusDot');
+            const breakMessage = document.getElementById('breakMessage');
+
+            const startBtn = document.getElementById('startBtn');
+            const pauseBtn = document.getElementById('pauseBtn');
+            const resetBtn = document.getElementById('resetBtn');
+            const themeToggleBtn = document.getElementById('themeToggleBtn');
+            const sunIcon = document.getElementById('sunIcon');
+            const moonIcon = document.getElementById('moonIcon');
+            const themeLabel = document.getElementById('themeLabel');
+
+            const taskForm = document.getElementById('taskForm');
+            const taskInput = document.getElementById('taskInput');
+            const taskList = document.getElementById('taskList');
+            const taskCounter = document.getElementById('taskCounter');
+            const emptyState = document.getElementById('emptyState');
+
+            // ==========================================
+            // 3. AUDIO NOTIFICATION (Tone.js)
+            // ==========================================
+            function playCompletionChime() {
+                try {
+                    if (typeof Tone !== 'undefined') {
+                        const synth = new Tone.Synth({
+                            oscillator: { type: 'sine' },
+                            envelope: { attack: 0.02, decay: 0.3, sustain: 0.1, release: 1 }
+                        }).toDestination();
+                        
+                        const now = Tone.now();
+                        synth.triggerAttackRelease('C5', '8n', now);
+                        synth.triggerAttackRelease('E5', '8n', now + 0.15);
+                        synth.triggerAttackRelease('G5', '4n', now + 0.3);
+                    }
+                } catch (err) {
+                    // Fail silently if browser blocks audio without interaction
+                }
+            }
+
+            // ==========================================
+            // 4. TIMER FUNCTIONS
+            // ==========================================
+            function formatTime(secs) {
+                const mins = Math.floor(secs / 60);
+                const remSecs = secs % 60;
+                return `${String(mins).padStart(2, '0')}:${String(remSecs).padStart(2, '0')}`;
+            }
+
+            function updateTimerUI() {
+                timerDisplay.textContent = formatTime(remainingSeconds);
+                document.title = isRunning ? `(${formatTime(remainingSeconds)}) Study Session Planner` : 'Study Session Planner';
+
+                // Update top progress bar width
+                const percentage = totalDuration > 0 ? (remainingSeconds / totalDuration) * 100 : 0;
+                timerProgress.style.width = `${percentage}%`;
+
+                // Update button states
+                startBtn.disabled = isRunning || remainingSeconds === 0;
+                pauseBtn.disabled = !isRunning;
+
+                // Update status dot animation
+                if (isRunning) {
+                    statusDot.classList.add('animate-ping');
+                } else {
+                    statusDot.classList.remove('animate-ping');
+                }
+            }
+
+            function startTimer() {
+                if (isRunning || remainingSeconds <= 0) return;
+
+                // Resume audio context on user gesture if needed
+                if (typeof Tone !== 'undefined' && Tone.context.state !== 'running') {
+                    Tone.start().catch(() => {});
+                }
+
+                isRunning = true;
+                breakMessage.classList.add('hidden');
+                updateTimerUI();
+
+                timerInterval = setInterval(() => {
+                    remainingSeconds--;
+                    updateTimerUI();
+
+                    if (remainingSeconds <= 0) {
+                        clearInterval(timerInterval);
+                        isRunning = false;
+                        remainingSeconds = 0;
+                        updateTimerUI();
+                        handleTimerComplete();
+                    }
+                }, 1000);
+            }
+
+            function pauseTimer() {
+                if (!isRunning) return;
+                clearInterval(timerInterval);
+                isRunning = false;
+                updateTimerUI();
+            }
+
+            function resetTimer() {
+                clearInterval(timerInterval);
+                isRunning = false;
+                totalDuration = DEFAULT_SECONDS;
+                remainingSeconds = totalDuration;
+                breakMessage.classList.add('hidden');
+                updateTimerUI();
+            }
+
+            // ==========================================
+            // 4B. THEME (LIGHT / DARK MODE) FUNCTIONS
+            // ==========================================
+            function applyTheme(isDark) {
+                if (isDark) {
+                    document.documentElement.classList.add('dark');
+                    sunIcon.classList.remove('hidden');
+                    moonIcon.classList.add('hidden');
+                    themeLabel.textContent = 'Light Mode';
+                } else {
+                    document.documentElement.classList.remove('dark');
+                    sunIcon.classList.add('hidden');
+                    moonIcon.classList.remove('hidden');
+                    themeLabel.textContent = 'Dark Mode';
+                }
+                try {
+                    localStorage.setItem('study_planner_theme', isDark ? 'dark' : 'light');
+                } catch (e) {
+                    // Ignore storage errors
+                }
+            }
+
+            function initTheme() {
+                let isDark = false;
+                try {
+                    const savedTheme = localStorage.getItem('study_planner_theme');
+                    if (savedTheme === 'dark') {
+                        isDark = true;
+                    }
+                } catch (e) {
+                    // Default to light mode
+                }
+                applyTheme(isDark);
+            }
+
+            themeToggleBtn.addEventListener('click', () => {
+                const currentlyDark = document.documentElement.classList.contains('dark');
+                applyTheme(!currentlyDark);
+            });
+
+            function handleTimerComplete() {
+                breakMessage.classList.remove('hidden');
+                playCompletionChime();
+            }
+
+            // Timer Event Listeners
+            startBtn.addEventListener('click', startTimer);
+            pauseBtn.addEventListener('click', pauseTimer);
+            resetBtn.addEventListener('click', resetTimer);
+
+            // ==========================================
+            // 5. TASK MANAGEMENT FUNCTIONS
+            // ==========================================
+            function saveTasks() {
+                try {
+                    localStorage.setItem('study_planner_tasks', JSON.stringify(tasks));
+                } catch (e) {
+                    // Ignore storage errors
+                }
+            }
+
+            function updateCounter() {
+                const completedCount = tasks.filter(t => t.completed).length;
+                taskCounter.textContent = `${completedCount} / ${tasks.length}`;
+            }
+
+            function renderTasks() {
+                taskList.innerHTML = '';
+
+                if (tasks.length === 0) {
+                    emptyState.classList.remove('hidden');
+                } else {
+                    emptyState.classList.add('hidden');
+                }
+
+                tasks.forEach(task => {
+                    const li = document.createElement('li');
+                    li.className = `flex items-center justify-between gap-3 p-3.5 rounded-xl border transition-all ${
+                        task.completed 
+                            ? 'bg-slate-50/80 dark:bg-slate-800/40 border-slate-100 dark:border-slate-800/80' 
+                            : 'bg-white dark:bg-slate-800/80 border-slate-200/80 dark:border-slate-700/80 hover:border-accent-500/40 dark:hover:border-accent-400/50 shadow-2xs'
+                    }`;
+
+                    // Left side: Custom Checkbox + Task Label
+                    const labelWrapper = document.createElement('label');
+                    labelWrapper.className = 'flex items-center gap-3.5 flex-grow cursor-pointer select-none min-w-0';
+
+                    const checkbox = document.createElement('input');
+                    checkbox.type = 'checkbox';
+                    checkbox.checked = task.completed;
+                    checkbox.className = 'w-5 h-5 rounded-md border-slate-300 dark:border-slate-600 text-accent-600 focus:ring-accent-500 cursor-pointer accent-indigo-600 shrink-0';
+                    checkbox.addEventListener('change', () => toggleTask(task.id));
+
+                    const span = document.createElement('span');
+                    span.textContent = task.text;
+                    span.className = `text-sm sm:text-base break-words transition-all ${
+                        task.completed 
+                            ? 'line-through text-slate-400 dark:text-slate-500' 
+                            : 'text-slate-800 dark:text-slate-100 font-medium'
+                    }`;
+
+                    labelWrapper.appendChild(checkbox);
+                    labelWrapper.appendChild(span);
+
+                    // Right side: Delete Button
+                    const deleteBtn = document.createElement('button');
+                    deleteBtn.type = 'button';
+                    deleteBtn.setAttribute('aria-label', `Delete task: ${task.text}`);
+                    deleteBtn.className = 'p-2 rounded-lg text-slate-400 dark:text-slate-500 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/50 transition-colors shrink-0 active:scale-95';
+                    deleteBtn.innerHTML = `
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="3 6 5 6 21 6"></polyline>
+                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                        </svg>
+                    `;
+                    deleteBtn.addEventListener('click', () => deleteTask(task.id));
+
+                    li.appendChild(labelWrapper);
+                    li.appendChild(deleteBtn);
+                    taskList.appendChild(li);
+                });
+
+                updateCounter();
+                saveTasks();
+            }
+
+            function addTask(text) {
+                const trimmed = text.trim();
+                if (!trimmed) return;
+
+                const newTask = {
+                    id: Date.now().toString(),
+                    text: trimmed,
+                    completed: false
+                };
+
+                tasks.push(newTask);
+                renderTasks();
+            }
+
+            function toggleTask(id) {
+                tasks = tasks.map(task => 
+                    task.id === id ? { ...task, completed: !task.completed } : task
+                );
+                renderTasks();
+            }
+
+            function deleteTask(id) {
+                tasks = tasks.filter(task => task.id !== id);
+                renderTasks();
+            }
+
+            // Form submission handles both "Add" button click and pressing "Enter"
+            taskForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                addTask(taskInput.value);
+                taskInput.value = '';
+                taskInput.focus();
+            });
+
+            // ==========================================
+            // 6. INITIALIZE APP
+            // ==========================================
+            initTheme();
+            updateTimerUI();
+            renderTasks();
+        });
+    </script>
+</body>
+</html>
